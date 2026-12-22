@@ -24,26 +24,39 @@ public class TmsNdrClient {
 
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
+    private final Duration requestTimeout;
 
     private final String baseUrl;
     private final String apiKey;
 
     public TmsNdrClient(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    this(
+        objectMapper,
+        System.getenv("TMS_BASE_URL"),
+        System.getenv("TMS_API_KEY")
+    );
+}
 
-        this.baseUrl = System.getenv("TMS_BASE_URL");
-        this.apiKey = System.getenv("TMS_API_KEY");
+public TmsNdrClient(
+        ObjectMapper objectMapper,
+        String baseUrl,
+        String apiKey) {
 
-        if (baseUrl == null || apiKey == null) {
-            throw new IllegalStateException(
-                "TMS_BASE_URL or TMS_API_KEY environment variable is missing"
-            );
-        }
+    this.objectMapper = objectMapper;
+    this.baseUrl = baseUrl;
+    this.apiKey = apiKey;
+    this.requestTimeout = Duration.ofSeconds(90);
 
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(20))
-                .build();
+    if (baseUrl == null || apiKey == null) {
+        throw new IllegalStateException(
+            "TMS_BASE_URL or TMS_API_KEY environment variable is missing"
+        );
     }
+
+    this.httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(20))
+            .build();
+}
 
     public ArrayNode fetchAllOpenNdr() throws Exception {
 
@@ -116,7 +129,7 @@ public class TmsNdrClient {
                     .uri(URI.create(url))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(90))
+                     .timeout(requestTimeout)   
                     .GET()
                     .build();
 
