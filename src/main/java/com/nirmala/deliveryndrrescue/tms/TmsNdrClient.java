@@ -25,38 +25,45 @@ public class TmsNdrClient {
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
     private final Duration requestTimeout;
-
     private final String baseUrl;
     private final String apiKey;
 
     public TmsNdrClient(ObjectMapper objectMapper) {
-    this(
-        objectMapper,
-        System.getenv("TMS_BASE_URL"),
-        System.getenv("TMS_API_KEY")
-    );
-}
-
-public TmsNdrClient(
-        ObjectMapper objectMapper,
-        String baseUrl,
-        String apiKey) {
-
-    this.objectMapper = objectMapper;
-    this.baseUrl = baseUrl;
-    this.apiKey = apiKey;
-    this.requestTimeout = Duration.ofSeconds(90);
-
-    if (baseUrl == null || apiKey == null) {
-        throw new IllegalStateException(
-            "TMS_BASE_URL or TMS_API_KEY environment variable is missing"
+        this(
+            objectMapper,
+            System.getenv("TMS_BASE_URL"),
+            System.getenv("TMS_API_KEY")
         );
     }
 
-    this.httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(20))
-            .build();
-}
+    public TmsNdrClient(
+            ObjectMapper objectMapper,
+            String baseUrl,
+            String apiKey) {
+        this(objectMapper, baseUrl, apiKey, Duration.ofSeconds(90));
+    }
+
+    public TmsNdrClient(
+            ObjectMapper objectMapper,
+            String baseUrl,
+            String apiKey,
+            Duration requestTimeout) {
+
+        this.objectMapper = objectMapper;
+        this.baseUrl = baseUrl;
+        this.apiKey = apiKey;
+        this.requestTimeout = requestTimeout;
+
+        if (baseUrl == null || apiKey == null) {
+            throw new IllegalStateException(
+                "TMS_BASE_URL or TMS_API_KEY environment variable is missing"
+            );
+        }
+
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(20))
+                .build();
+    }
 
     public ArrayNode fetchAllOpenNdr() throws Exception {
 
@@ -74,7 +81,6 @@ public TmsNdrClient(
             System.out.println("Requesting NDR page: " + page);
 
             JsonNode response = sendRequest(url);
-
             JsonNode records = response.path("data");
 
             if (!records.isArray()) {
@@ -129,7 +135,7 @@ public TmsNdrClient(
                     .uri(URI.create(url))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Accept", "application/json")
-                     .timeout(requestTimeout)   
+                    .timeout(requestTimeout)
                     .GET()
                     .build();
 
