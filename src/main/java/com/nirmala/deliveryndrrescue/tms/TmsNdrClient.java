@@ -1,6 +1,7 @@
 
 package com.nirmala.deliveryndrrescue.tms;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import java.net.http.HttpTimeoutException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -28,6 +29,7 @@ public class TmsNdrClient {
     private final String baseUrl;
     private final String apiKey;
 
+    @Autowired
     public TmsNdrClient(ObjectMapper objectMapper) {
         this(
             objectMapper,

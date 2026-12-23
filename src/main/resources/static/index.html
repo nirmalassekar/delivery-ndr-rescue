@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Delivery NDR Rescue | Customer Support</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 460px;
+            height: 700px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #123c69;
+            color: white;
+            padding: 22px;
+        }
+
+        .chat-header h2 {
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+
+        .chat-header p {
+            font-size: 13px;
+            color: #dbeafe;
+        }
+
+        #languageSelect {
+            margin-top: 12px;
+            padding: 8px 12px;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            background: white;
+            color: #123c69;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .status {
+            margin-top: 12px;
+            font-size: 12px;
+            color: #bbf7d0;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 15px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .bot {
+            background: #e8eef6;
+            color: #1e293b;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .customer {
+            background: #123c69;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .reason-options {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 15px;
+            margin: 4px 0;
+            background: #f4f7fb;
+            border-radius: 12px;
+            max-width: 320px;
+        }
+
+        .reason-options p {
+            margin-bottom: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #173f63;
+        }
+
+        .reason-options button {
+            width: 100%;
+            padding: 11px 14px;
+            text-align: left;
+            border: 1px solid #d5e1ed;
+            border-radius: 8px;
+            background: white;
+            color: #173f63;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .reason-options button:hover {
+            background: #e3effb;
+            border-color: #173f63;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 14px;
+            border-top: 1px solid #e2e8f0;
+            gap: 10px;
+            background: white;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 22px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .chat-input button {
+            background: #123c69;
+            color: white;
+            border: none;
+            padding: 0 18px;
+            border-radius: 22px;
+            cursor: pointer;
+        }
+
+        .chat-input button:hover {
+            background: #1d4f85;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 0;
+            }
+
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat-container">
+
+        <div class="chat-header">
+
+            <h2>Delivery NDR Rescue</h2>
+
+            <p>Customer Delivery Assistance</p>
+
+            <select id="languageSelect">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="hinglish">Hinglish</option>
+                <option value="ta">தமிழ்</option>
+            </select>
+
+            <div class="status">● Support Assistant</div>
+
+            <input
+    type="text"
+    id="ndrIdInput"
+    placeholder="Enter NDR ID"
+    style="margin-top:12px;padding:9px;border-radius:8px;border:0;width:100%;"
+>
+<button
+    onclick="startConversation()"
+    style="margin-top:8px;padding:9px 14px;border:0;border-radius:8px;cursor:pointer;"
+>
+    Start Conversation
+</button>
+
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+
+            <div class="message bot" id="welcomeMessage">
+                Hello! We noticed that your delivery attempt was unsuccessful.
+                How can we help you receive your order?
+            </div>
+
+            <div class="reason-options" id="reasonOptions">
+
+                <p>Please select your delivery issue:</p>
+
+                <button onclick="selectReason('CUSTOMER_NOT_REACHABLE')">
+                    Customer not reachable
+                </button>
+
+                <button onclick="selectReason('ADDRESS_ISSUE')">
+                    Address issue
+                </button>
+
+                <button onclick="selectReason('COD_NOT_READY')">
+                    COD not ready
+                </button>
+
+                <button onclick="selectReason('CUSTOMER_REFUSED')">
+                    Customer refused
+                </button>
+
+                <button onclick="selectReason('FUTURE_DELIVERY_REQUESTED')">
+                    Future delivery requested
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="chat-input">
+
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Type your message..."
+            >
+
+            <button onclick="sendMessage()">Send</button>
+
+        </div>
+
+    </div>
+
+    <script>
+
+   const translations = {
+    en: {
+        welcome: "Hello! We noticed that your delivery attempt was unsuccessful. How can we help you receive your order?",
+        heading: "Please select your delivery issue:",
+        placeholder: "Type your message...",
+        send: "Send",
+        reasons: [
+            "Customer not reachable",
+            "Address issue",
+            "COD not ready",
+            "Customer refused",
+            "Future delivery requested"
+        ],
+        replies: [
+            "We could not reach you during delivery. Are you available to receive your order now?",
+            "Could you please share your correct address and a nearby landmark?",
+            "Would you like to convert your Cash on Delivery order to prepaid?",
+            "Could you please tell us why you do not want to receive the order?",
+            "Which day would you prefer for delivery?"
+        ]
+    },
+
+    hi: {
+        welcome: "नमस्ते! आपकी डिलीवरी सफल नहीं हुई। हम आपका ऑर्डर प्राप्त करने में कैसे मदद कर सकते हैं?",
+        heading: "कृपया अपनी डिलीवरी समस्या चुनें:",
+        placeholder: "अपना संदेश लिखें...",
+        send: "भेजें",
+        reasons: [
+            "ग्राहक से संपर्क नहीं हो पाया",
+            "पते की समस्या",
+            "COD भुगतान तैयार नहीं",
+            "ग्राहक ने मना कर दिया",
+            "बाद में डिलीवरी चाहिए"
+        ],
+        replies: [
+            "हम डिलीवरी के दौरान आपसे संपर्क नहीं कर पाए। क्या आप अभी ऑर्डर प्राप्त कर सकते हैं?",
+            "कृपया अपना सही पता और पास का लैंडमार्क बताएं।",
+            "क्या आप COD ऑर्डर को प्रीपेड में बदलना चाहेंगे?",
+            "क्या आप बता सकते हैं कि आप ऑर्डर क्यों नहीं लेना चाहते?",
+            "आप किस दिन डिलीवरी चाहते हैं?"
+        ]
+    },
+
+    hinglish: {
+        welcome: "Hello! Aapka delivery attempt successful nahi hua. Hum aapki order receive karne mein kaise help kar sakte hain?",
+        heading: "Please apni delivery problem select karein:",
+        placeholder: "Apna message type karein...",
+        send: "Send",
+        reasons: [
+            "Customer se contact nahi hua",
+            "Address problem",
+            "COD payment ready nahi hai",
+            "Customer ne order lene se mana kiya",
+            "Future delivery chahiye"
+        ],
+        replies: [
+            "Delivery ke time hum aapse contact nahi kar paaye. Kya aap abhi order receive kar sakte hain?",
+            "Please apna correct address aur nearby landmark share karein.",
+            "Kya aap COD order ko prepaid mein convert karna chahenge?",
+            "Kya aap bata sakte hain ki aap order kyun receive nahi karna chahte?",
+            "Aap kis din delivery prefer karenge?"
+        ]
+    },
+
+    ta: {
+        welcome: "வணக்கம்! உங்கள் டெலிவரி முயற்சி வெற்றிபெறவில்லை. உங்கள் ஆர்டரைப் பெற நாங்கள் எப்படி உதவலாம்?",
+        heading: "உங்கள் டெலிவரி பிரச்சினையைத் தேர்ந்தெடுக்கவும்:",
+        placeholder: "உங்கள் செய்தியை உள்ளிடவும்...",
+        send: "அனுப்பு",
+        reasons: [
+            "வாடிக்கையாளரைத் தொடர்பு கொள்ள முடியவில்லை",
+            "முகவரி பிரச்சினை",
+            "COD பணம் தயாராக இல்லை",
+            "வாடிக்கையாளர் மறுத்துவிட்டார்",
+            "பின்னர் டெலிவரி வேண்டும்"
+        ],
+        replies: [
+            "டெலிவரியின் போது உங்களைத் தொடர்பு கொள்ள முடியவில்லை. இப்போது ஆர்டரைப் பெற முடியுமா?",
+            "உங்கள் சரியான முகவரி மற்றும் அருகிலுள்ள அடையாளத்தைப் பகிரவும்.",
+            "உங்கள் COD ஆர்டரை முன்பணமாக மாற்ற விரும்புகிறீர்களா?",
+            "ஆர்டரைப் பெற விரும்பாததற்கான காரணத்தைக் கூற முடியுமா?",
+            "எந்த நாளில் டெலிவரி வேண்டும்?"
+        ]
+    }
+};
+
+const languageSelect = document.getElementById("languageSelect");
+const welcomeMessage = document.getElementById("welcomeMessage");
+const reasonOptions = document.getElementById("reasonOptions");
+const messageInput = document.getElementById("messageInput");
+const sendButton = document.querySelector(".chat-input button");
+
+const reasonButtons = reasonOptions.querySelectorAll("button");
+
+let currentLanguage = "en";
+
+function updateLanguage(language) {
+
+    currentLanguage = language;
+
+    const content = translations[language];
+
+    welcomeMessage.textContent = content.welcome;
+
+    reasonOptions.querySelector("p").textContent = content.heading;
+
+    messageInput.placeholder = content.placeholder;
+
+    sendButton.textContent = content.send;
+
+    reasonButtons.forEach((button, index) => {
+        button.textContent = content.reasons[index];
+    });
+}
+
+languageSelect.addEventListener("change", function () {
+    updateLanguage(this.value);
+});
+
+function selectReason(reason) {
+
+    const messages = document.getElementById("chatMessages");
+
+    const reasonKeys = [
+        "CUSTOMER_NOT_REACHABLE",
+        "ADDRESS_ISSUE",
+        "COD_NOT_READY",
+        "CUSTOMER_REFUSED",
+        "FUTURE_DELIVERY_REQUESTED"
+    ];
+
+    const index = reasonKeys.indexOf(reason);
+
+    if (index === -1) {
+        return;
+    }
+
+    const content = translations[currentLanguage];
+
+    const customerMessage = document.createElement("div");
+    customerMessage.className = "message customer";
+    customerMessage.textContent = content.reasons[index];
+
+    messages.appendChild(customerMessage);
+
+    const botMessage = document.createElement("div");
+    botMessage.className = "message bot";
+    botMessage.textContent = content.replies[index];
+
+    messages.appendChild(botMessage);
+
+    reasonOptions.style.display = "none";
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+let optedOut = false;
+
+function sendMessage() {
+
+    const messages = document.getElementById("chatMessages");
+    const text = messageInput.value.trim();
+
+    if (text === "" || optedOut) {
+        return;
+    }
+
+    const message = document.createElement("div");
+    message.className = "message customer";
+    message.textContent = text;
+
+    messages.appendChild(message);
+    messageInput.value = "";
+
+    if (text.toUpperCase() === "STOP") {
+
+        optedOut = true;
+
+        const reply = document.createElement("div");
+        reply.className = "message bot";
+        reply.textContent =
+            "You have been opted out. We will not send you further messages.";
+
+        messages.appendChild(reply);
+    }
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+messageInput.addEventListener("keydown", function (event) {
+
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+
+});
+
+// Backend API connection
+
+let activeNdrId = null;
+
+async function startConversation() {
+    const ndrId = document.getElementById("ndrIdInput").value.trim();
+
+    if (!ndrId) {
+        alert("Please enter an NDR ID.");
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/api/conversations/${encodeURIComponent(ndrId)}/start?language=${encodeURIComponent(currentLanguage)}`,
+            { method: "POST" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not start conversation.");
+        }
+
+        activeNdrId = ndrId;
+        optedOut = false;
+
+        document.getElementById("ndrIdInput").disabled = true;
+        document.getElementById("ndrIdInput").style.opacity = "0.7";
+
+        const status = document.querySelector(".status");
+        status.textContent = "● Conversation active";
+
+        addBotMessage("Your conversation has started. How can we help you?");
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+function addBotMessage(text) {
+    const messages = document.getElementById("chatMessages");
+    const message = document.createElement("div");
+
+    message.className = "message bot";
+    message.textContent = text;
+
+    messages.appendChild(message);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+async function saveMessageToBackend(text) {
+    if (!activeNdrId) {
+        alert("Please start a conversation first.");
+        return false;
+    }
+
+    const response = await fetch(
+        `/api/conversations/${encodeURIComponent(activeNdrId)}/reply`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ message: text })
+        }
+    );
+
+    const result = await response.text();
+
+    if (!response.ok) {
+        throw new Error(result || "Message could not be saved.");
+    }
+
+    if (result.includes("blocked")) {
+        optedOut = true;
+        addBotMessage(result);
+        return false;
+    }
+
+    return true;
+}
+
+// Backend-connected customer message
+
+async function sendMessage() {
+    const text = messageInput.value.trim();
+
+    if (!text || optedOut) {
+        return;
+    }
+
+    if (!activeNdrId) {
+        alert("Please start a conversation first.");
+        return;
+    }
+
+    try {
+        const saved = await saveMessageToBackend(text);
+
+        if (!saved) {
+            return;
+        }
+
+        const messages = document.getElementById("chatMessages");
+        const message = document.createElement("div");
+
+        message.className = "message customer";
+        message.textContent = text;
+
+        messages.appendChild(message);
+        messageInput.value = "";
+
+        if (text.toUpperCase() === "STOP") {
+            optedOut = true;
+            addBotMessage(
+                "You have been opted out. We will not send you further messages."
+            );
+        }
+
+        messages.scrollTop = messages.scrollHeight;
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// Backend-connected reason selection
+
+async function selectReason(reason) {
+    if (!activeNdrId || optedOut) {
+        alert("Please start a conversation first.");
+        return;
+    }
+
+    const reasonKeys = [
+        "CUSTOMER_NOT_REACHABLE",
+        "ADDRESS_ISSUE",
+        "COD_NOT_READY",
+        "CUSTOMER_REFUSED",
+        "FUTURE_DELIVERY_REQUESTED"
+    ];
+
+    const index = reasonKeys.indexOf(reason);
+
+    if (index === -1) {
+        return;
+    }
+
+    const content = translations[currentLanguage];
+    const customerText = content.reasons[index];
+
+    try {
+        const saved = await saveMessageToBackend(customerText);
+
+        if (!saved) {
+            return;
+        }
+
+        const messages = document.getElementById("chatMessages");
+        const customerMessage = document.createElement("div");
+
+        customerMessage.className = "message customer";
+        customerMessage.textContent = customerText;
+
+        messages.appendChild(customerMessage);
+
+        addBotMessage(content.replies[index]);
+
+        reasonOptions.style.display = "none";
+        messages.scrollTop = messages.scrollHeight;
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+</script>
+
+</body>
+</html>
