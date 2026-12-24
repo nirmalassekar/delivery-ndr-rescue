@@ -88,12 +88,19 @@ public class NdrConversationService {
         messageRepository.save(chatMessage);
 
         if ("STOP".equalsIgnoreCase(message.trim())) {
-            conversation.setOptedOut(true);
-            conversation.setStatus("OPTED_OUT");
-        } else {
-            conversation.setStatus("CUSTOMER_REPLIED");
-        }
+    conversation.setOptedOut(true);
+    conversation.setStatus("OPTED_OUT");
+} else {
+    conversation.setStatus("CUSTOMER_REPLIED");
 
+    NdrChatMessage botMessage = new NdrChatMessage();
+    botMessage.setNdrId(ndrId);
+    botMessage.setSender("BOT");
+    botMessage.setMessage(
+        "Thank you for confirming. We will coordinate your delivery."
+    );
+    messageRepository.save(botMessage);
+}
         return true;
     }
 
