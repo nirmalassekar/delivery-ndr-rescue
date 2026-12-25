@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Delivery NDR Rescue | Customer Support</title>
+<title>Delivery NDR Rescue</title>
 
 <style>
 * {
@@ -26,6 +27,7 @@ body {
     width: 100%;
     max-width: 460px;
     height: 700px;
+    max-height: calc(100vh - 40px); 
     background: white;
     border-radius: 18px;
     box-shadow: 0 8px 30px rgba(0,0,0,0.1);
@@ -38,6 +40,7 @@ body {
     background: #123c69;
     color: white;
     padding: 22px;
+    flex-shrink: 0;   
 }
 
 .chat-header h2 {
@@ -70,12 +73,19 @@ body {
     width: 100%;
 }
 
-#startButton {
+#startButton,
+.dashboard-toggle {
     margin-top: 8px;
     padding: 9px 14px;
     border: 0;
     border-radius: 8px;
     cursor: pointer;
+}
+
+.dashboard-toggle {
+    background: #2563eb;
+    color: white;
+    margin-left: 5px;
 }
 
 .chat-messages {
@@ -85,6 +95,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    min-height: 0;
 }
 
 .message {
@@ -166,6 +177,99 @@ button:disabled {
     cursor: not-allowed;
 }
 
+/* ADMIN DASHBOARD */
+
+.dashboard-view {
+    display: none;
+    width: 100%;
+    max-width: 1100px;
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.dashboard-view h2 {
+    color: #123c69;
+    margin-bottom: 18px;
+}
+
+.dashboard-view h3 {
+    color: #123c69;
+    margin: 20px 0 10px;
+}
+
+.dashboard-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.dashboard-actions button {
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #123c69;
+    color: white;
+    cursor: pointer;
+}
+
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 25px;
+}
+
+.dashboard-card {
+    background: #eff6ff;
+    padding: 18px;
+    border-radius: 12px;
+}
+
+.dashboard-card p {
+    color: #475569;
+    font-size: 13px;
+}
+
+.dashboard-card h3 {
+    font-size: 26px;
+    color: #123c69;
+    margin-top: 8px;
+}
+
+.dashboard-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 25px;
+    font-size: 13px;
+}
+
+.dashboard-table th,
+.dashboard-table td {
+    border: 1px solid #e2e8f0;
+    padding: 10px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-table th {
+    background: #123c69;
+    color: white;
+}
+
+.dashboard-message {
+    color: #475569;
+    margin: 12px 0;
+}
+
 @media (max-width: 480px) {
     body {
         padding: 0;
@@ -175,11 +279,20 @@ button:disabled {
         height: 100vh;
         border-radius: 0;
     }
+
+    .dashboard-view {
+        max-height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        padding: 15px;
+    }
 }
 </style>
 </head>
 
 <body>
+
+<!-- CUSTOMER CHAT -->
 
 <div class="chat-container">
 
@@ -201,7 +314,11 @@ button:disabled {
         <button id="startButton" onclick="startConversation()">
             Start Conversation
         </button>
-    </div>
+
+        <button class="dashboard-toggle" onclick="showDashboard()">
+            Admin Dashboard
+        </button>
+        </div>
 
     <div class="chat-messages" id="chatMessages">
 
@@ -241,6 +358,90 @@ button:disabled {
                placeholder="Type your message...">
         <button id="sendButton" onclick="sendMessage()">Send</button>
     </div>
+
+</div>
+
+<!-- ADMIN DASHBOARD -->
+
+<div class="dashboard-view" id="dashboardView">
+
+    <h2>Delivery NDR Rescue – Admin Dashboard</h2>
+
+    <div class="dashboard-actions">
+        <button onclick="showChat()">Back to Chat</button>
+        <button onclick="loadDashboard()">Refresh Data</button>
+    </div>
+
+    <div class="dashboard-filters">
+    <input
+        type="text"
+        id="dashboardSearch"
+        placeholder="Search NDR ID, AWB or Brand"
+        oninput="renderDashboardTables()">
+
+    <select id="statusFilter" onchange="renderDashboardTables()">
+        <option value="">All Statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="ESCALATED">Escalated</option>
+        <option value="HUMAN_TAKEOVER">Human Takeover</option>
+    </select>
+
+    <select id="reasonFilter" onchange="renderDashboardTables()">
+        <option value="">All Reasons</option>
+        <option value="CUSTOMER_NOT_REACHABLE">Customer Not Reachable</option>
+        <option value="ADDRESS_ISSUE">Address Issue</option>
+        <option value="COD_NOT_READY">COD Not Ready</option>
+        <option value="CUSTOMER_REFUSED">Customer Refused</option>
+        <option value="FUTURE_DELIVERY_REQUESTED">Future Delivery Requested</option>
+    </select>
+</div>
+
+    <p class="dashboard-message" id="dashboardMessage">
+        Loading dashboard data...
+    </p>
+
+    <div class="dashboard-cards" id="dashboardCards"></div>
+
+    <h3>NDR Events</h3>
+
+    <div class="dashboard-table-wrap">
+        <table class="dashboard-table">
+            <thead>
+                <tr>
+                    <th>NDR ID</th>
+                    <th>AWB</th>
+                    <th>Brand</th>
+                    <th>Reason</th>
+                    <th>Payment</th>
+                </tr>
+            </thead>
+            <tbody id="ndrTable"></tbody>
+        </table>
+    </div>
+
+    <h3>Conversations</h3>
+
+    <div class="dashboard-table-wrap">
+        <table class="dashboard-table">
+            <thead>
+                <tr>
+                    <th>NDR ID</th>
+                    <th>Language</th>
+                    <th>Status</th>
+                    <th>Reminder</th>
+                    <th>Opted Out</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="conversationTable"></tbody>
+        </table>
+    </div>
+
+    <div class="conversation-history">
+    <h3>Conversation History</h3>
+    <p id="historyMessage">Select a conversation to view its history.</p>
+    <div id="historyMessages"></div>
+</div>
 
 </div>
 
@@ -450,7 +651,10 @@ async function saveMessageToBackend(text) {
         throw new Error(result || "Message could not be saved.");
     }
 
-    if (result.toLowerCase().includes("blocked")) {
+    if (
+        result.toLowerCase().includes("blocked") ||
+        result.toLowerCase().includes("opted out")
+    ) {
         optedOut = true;
         addBotMessage(result);
         return false;
@@ -487,8 +691,6 @@ async function sendMessage() {
             return;
         }
 
-        // Frontend fallback confirmation.
-        // This is a static template, not an AI-generated response.
         addBotMessage(
             "Thank you for your response. We will coordinate your delivery."
         );
@@ -528,13 +730,248 @@ async function selectReason(reason) {
     }
 }
 
-// Enter key sends the message.
 messageInput.addEventListener("keydown", function(event) {
     if (event.key === "Enter") {
         event.preventDefault();
         sendMessage();
     }
 });
+
+/* ADMIN DASHBOARD FUNCTIONS */
+
+let dashboardNdrEvents = [];
+let dashboardConversations = [];
+
+function showDashboard() {
+    document.querySelector(".chat-container").style.display = "none";
+    document.getElementById("dashboardView").style.display = "block";
+    document.body.style.alignItems = "flex-start";
+    loadDashboard();
+}
+
+function showChat() {
+    document.getElementById("dashboardView").style.display = "none";
+    document.querySelector(".chat-container").style.display = "flex";
+    document.body.style.alignItems = "center";
+}
+
+function addCell(row, value) {
+    const cell = document.createElement("td");
+    cell.textContent = value == null ? "-" : String(value);
+    row.appendChild(cell);
+}
+
+async function loadDashboard() {
+    const message = document.getElementById("dashboardMessage");
+    message.textContent = "Loading dashboard data...";
+
+    try {
+        const response = await fetch("/api/dashboard");
+
+        if (!response.ok) {
+            throw new Error("Dashboard data could not be loaded.");
+        }
+
+        const data = await response.json();
+
+        dashboardNdrEvents = data.ndrEvents || [];
+        dashboardConversations = data.conversations || [];
+
+        const metrics = data.metrics;
+
+        const cards = [
+    ["Total NDR Events", metrics.totalNdrEvents],
+    ["Total Conversations", metrics.totalConversations],
+    ["Active Conversations", metrics.activeConversations],
+    ["Escalated Conversations", metrics.escalatedConversations],
+    ["Opted Out Conversations", metrics.optedOutConversations],
+    ["Rescued Shipments", "Not available"],
+    ["Cost per Rescued Shipment", "Not configured"]
+];
+
+        const cardsContainer = document.getElementById("dashboardCards");
+        cardsContainer.replaceChildren();
+
+        cards.forEach(([label, value]) => {
+            const card = document.createElement("div");
+            card.className = "dashboard-card";
+
+            const heading = document.createElement("p");
+            heading.textContent = label;
+
+            const number = document.createElement("h3");
+            number.textContent = value;
+
+            card.append(heading, number);
+            cardsContainer.appendChild(card);
+        });
+
+        renderDashboardTables();
+
+        message.textContent = "Dashboard data loaded successfully.";
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+function renderDashboardTables() {
+    const search = document.getElementById("dashboardSearch")
+        .value.trim().toLowerCase();
+
+    const status = document.getElementById("statusFilter").value;
+    const reason = document.getElementById("reasonFilter").value;
+
+    const filteredEvents = dashboardNdrEvents.filter(event => {
+        const matchesSearch =
+            (event.ndrId || "").toLowerCase().includes(search) ||
+            (event.awb || "").toLowerCase().includes(search) ||
+            (event.brand || "").toLowerCase().includes(search);
+
+        const matchesReason =
+            !reason || event.reasonCode === reason;
+
+        return matchesSearch && matchesReason;
+    });
+
+    const ndrTable = document.getElementById("ndrTable");
+    ndrTable.replaceChildren();
+
+    filteredEvents.forEach(event => {
+        const row = document.createElement("tr");
+
+        [
+            event.ndrId,
+            event.awb,
+            event.brand,
+            event.reasonCode,
+            event.paymentMode
+        ].forEach(value => addCell(row, value));
+
+        ndrTable.appendChild(row);
+    });
+
+    const filteredConversations = dashboardConversations.filter(conversation => {
+        const matchesSearch =
+            (conversation.ndrId || "").toLowerCase().includes(search);
+
+        const matchesStatus =
+            !status || conversation.status === status;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    const conversationTable = document.getElementById("conversationTable");
+    conversationTable.replaceChildren();
+
+    filteredConversations.forEach(conversation => {
+        const row = document.createElement("tr");
+
+        [
+            conversation.ndrId,
+            conversation.language,
+            conversation.status,
+            conversation.reminderSent,
+            conversation.optedOut
+        ].forEach(value => addCell(row, value));
+
+        const actionCell = document.createElement("td");
+
+        const historyButton = document.createElement("button");
+        historyButton.textContent = "View History";
+        historyButton.onclick = () => viewConversationHistory(conversation.ndrId);
+        actionCell.appendChild(historyButton);
+
+        if (!conversation.optedOut &&
+            conversation.status !== "HUMAN_TAKEOVER") {
+
+            const takeoverButton = document.createElement("button");
+            takeoverButton.textContent = "Human Takeover";
+            takeoverButton.style.marginLeft = "6px";
+            takeoverButton.onclick = () =>
+                takeOverConversation(conversation.ndrId);
+
+            actionCell.appendChild(takeoverButton);
+        }
+
+        row.appendChild(actionCell);
+        conversationTable.appendChild(row);
+    });
+}
+
+async function viewConversationHistory(ndrId) {
+    const message = document.getElementById("historyMessage");
+    const container = document.getElementById("historyMessages");
+
+    message.textContent = "Loading conversation history...";
+    container.replaceChildren();
+
+    try {
+        const response = await fetch(
+            `/api/dashboard/history/${encodeURIComponent(ndrId)}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not load conversation history.");
+        }
+
+        const messages = await response.json();
+
+        if (messages.length === 0) {
+            message.textContent = "No messages found for " + ndrId;
+            return;
+        }
+
+        message.textContent = "Conversation: " + ndrId;
+
+        messages.forEach(item => {
+            const entry = document.createElement("div");
+            entry.className = "history-message";
+
+            const sender = document.createElement("strong");
+            sender.textContent = item.sender || "Unknown";
+
+            const content = document.createElement("p");
+            content.textContent = item.message || "";
+
+            const date = document.createElement("small");
+            date.textContent = item.createdAt
+                ? new Date(item.createdAt).toLocaleString()
+                : "";
+
+            entry.append(sender, content, date);
+            container.appendChild(entry);
+        });
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+async function takeOverConversation(ndrId) {
+    if (!confirm("Assign this conversation to human support?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/api/dashboard/${encodeURIComponent(ndrId)}/takeover`,
+            { method: "PATCH" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Human takeover failed.");
+        }
+
+        alert(result.message);
+        await loadDashboard();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
 
 </script>
 
