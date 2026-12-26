@@ -1,4 +1,4 @@
-Delivery NDR Rescue
+##Delivery NDR Rescue
 
 An AI-powered delivery recovery system designed to help logistics teams reduce Return to Origin (RTO) by engaging customers after a failed delivery attempt.
 
@@ -98,7 +98,7 @@ Repository
 
 Live Demo
 
-Coming soon.
+https://delivery-ndr-rescue-omoj.onrender.com (free hosting: first load may take about a minute)
 
 Project Goal
 
