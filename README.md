@@ -103,3 +103,20 @@ Coming soon.
 Project Goal
 
 To improve delivery recovery, reduce avoidable RTO, and provide a better customer experience through automated multilingual communication and TMS integration.
+
+## Environment Variables
+
+- `DB_URL`: JDBC URL (default: local MySQL)
+- `DB_USERNAME`: database user (default: `ndr_app`)
+- `DB_PASSWORD`: database password (required)
+- `TMS_BASE_URL`: TMS sandbox URL (required)
+- `TMS_API_KEY`: TMS sandbox key (required)
+- `COST_PER_CONTACT_INR`: cost per contact (optional)
+
+## Evaluation
+
+With the app running: `python3 run_eval.py 20`
+
+Latest run: 18/18 passed (first 20 samples, 2 no-reply cases skipped).
+It checks the action only, not the date, slot or address details.
+The full set of 300 has not been run.
