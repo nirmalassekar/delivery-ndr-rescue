@@ -1330,5 +1330,47 @@ function confirmRto() {
 
 </script>
 
+<script id="chat-fix">
+let chatId = null;
+
+async function startConversation() {
+    const ndrId = document.getElementById("ndrIdInput").value.trim();
+    if (!ndrId) { alert("Please enter an NDR ID."); return; }
+    const response = await fetch(`/api/chat/${encodeURIComponent(ndrId)}/start`, { method: "POST" });
+    if (!response.ok) { alert("Could not start conversation. Check the NDR ID."); return; }
+    const data = await response.json();
+    chatId = data.conversation_id;
+    activeNdrId = ndrId;
+    optedOut = false;
+    document.getElementById("ndrIdInput").disabled = true;
+    document.getElementById("startButton").disabled = true;
+    document.querySelector(".status").textContent = "● Conversation active";
+    reasonOptions.style.display = "none";
+    data.messages.forEach(m => addBotMessage(m.text));
+}
+
+async function sendMessage() {
+    const text = messageInput.value.trim();
+    if (!text) return;
+    if (!chatId) { alert("Please start a conversation first."); return; }
+    sendButton.disabled = true;
+    addCustomerMessage(text);
+    messageInput.value = "";
+    try {
+        const response = await fetch(`/api/eval/conversations/${chatId}/messages`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text })
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        data.messages.forEach(m => addBotMessage(m.text));
+    } catch (error) {
+        addBotMessage("Something went wrong. Please refresh and start again.");
+    } finally {
+        sendButton.disabled = false;
+    }
+}
+</script>
 </body>
 </html>
