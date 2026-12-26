@@ -96,7 +96,8 @@ No login required.
 
 - Checked on the live link: search, reminder, escalation, human takeover, agent reply, timeline, reschedule write to TMS.
 - Checked by the evaluation script (action only): address update, prepaid, RTO, opt-out.
-- Known limits: the web chat screen gives generic replies and blocks replies after escalation. Replies are rule based; no LLM is used.
+- The web chat uses the same recovery flow as the evaluation API.
+- Known limits: replies are rule based (no LLM); starting a chat again reopens an escalated or taken-over conversation.
 
 ## Testing
 
