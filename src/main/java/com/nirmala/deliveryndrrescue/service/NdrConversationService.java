@@ -1,3 +1,4 @@
+
 package com.nirmala.deliveryndrrescue.service;
 
 import java.time.LocalDateTime;
@@ -62,7 +63,8 @@ public class NdrConversationService {
         NdrConversation conversation = repository.findByNdrId(ndrId)
                 .orElseThrow(() -> new RuntimeException("Conversation not found"));
 
-        if (conversation.isOptedOut()) {
+        if (conversation.isOptedOut()
+                || !"ACTIVE".equals(conversation.getStatus())) {
             return false;
         }
 
@@ -71,37 +73,85 @@ public class NdrConversationService {
     }
 
     @Transactional
-    public boolean saveCustomerMessage(String ndrId, String message) {
+    public String saveCustomerMessage(String ndrId, String message) {
 
         NdrConversation conversation = repository.findByNdrId(ndrId)
                 .orElseThrow(() -> new RuntimeException("Conversation not found"));
 
         if (conversation.isOptedOut()) {
-            return false;
+            return "Reply blocked: Customer has opted out.";
         }
+
+        // STOP must be checked before ACTIVE status.
+        if ("STOP".equalsIgnoreCase(message.trim())) {
+
+            NdrChatMessage chatMessage = new NdrChatMessage();
+            chatMessage.setNdrId(ndrId);
+            chatMessage.setMessage(message);
+            chatMessage.setSender("CUSTOMER");
+            messageRepository.save(chatMessage);
+
+            conversation.setOptedOut(true);
+            conversation.setStatus("OPTED_OUT");
+
+            return "Customer opted out successfully.";
+        }
+
+        if (!"ACTIVE".equals(conversation.getStatus())
+        && !"CUSTOMER_REPLIED".equals(conversation.getStatus())) {
+    return "Reply blocked: Conversation is not active.";
+}
 
         NdrChatMessage chatMessage = new NdrChatMessage();
         chatMessage.setNdrId(ndrId);
         chatMessage.setMessage(message);
         chatMessage.setSender("CUSTOMER");
-
         messageRepository.save(chatMessage);
 
-        if ("STOP".equalsIgnoreCase(message.trim())) {
-    conversation.setOptedOut(true);
-    conversation.setStatus("OPTED_OUT");
-} else {
-    conversation.setStatus("CUSTOMER_REPLIED");
+        if (isAbusiveMessage(message)) {
 
-    NdrChatMessage botMessage = new NdrChatMessage();
-    botMessage.setNdrId(ndrId);
-    botMessage.setSender("BOT");
-    botMessage.setMessage(
-        "Thank you for confirming. We will coordinate your delivery."
-    );
-    messageRepository.save(botMessage);
-}
-        return true;
+            conversation.setStatus("CLOSED_ABUSIVE");
+
+            NdrChatMessage botMessage = new NdrChatMessage();
+            botMessage.setNdrId(ndrId);
+            botMessage.setSender("BOT");
+            botMessage.setMessage(
+                    "We understand you are upset. We will end this conversation now. "
+                    + "Our support team can assist you if needed."
+            );
+            messageRepository.save(botMessage);
+
+            return "ABUSIVE_CLOSED";
+        }
+
+        conversation.setStatus("CUSTOMER_REPLIED");
+
+        NdrChatMessage botMessage = new NdrChatMessage();
+        botMessage.setNdrId(ndrId);
+        botMessage.setSender("BOT");
+        botMessage.setMessage(
+                "Thank you for your response. We will coordinate your delivery."
+        );
+        messageRepository.save(botMessage);
+
+        return "Customer message saved successfully.";
+    }
+
+    private boolean isAbusiveMessage(String message) {
+        String text = message.toLowerCase();
+
+        String[] abusiveWords = {
+            "fuck", "shit", "bitch", "bastard",
+            "idiot", "stupid", "moron"
+        };
+
+        for (String word : abusiveWords) {
+            if (text.matches(".*\\b" + word + "\\b.*")) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public List<NdrChatMessage> getMessages(String ndrId) {

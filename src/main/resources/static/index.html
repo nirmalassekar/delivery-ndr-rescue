@@ -287,6 +287,47 @@ button:disabled {
         padding: 15px;
     }
 }
+
+.workflow-panel {
+    padding: 12px;
+    border-top: 1px solid #dbe3ec;
+    background: #f8fafc;
+    max-height: 230px;
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+.workflow-panel summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #123c69;
+    margin-bottom: 8px;
+}
+
+.workflow-panel input,
+.workflow-panel select {
+    width: 100%;
+    padding: 8px;
+    margin: 5px 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.workflow-panel button {
+    padding: 8px 12px;
+    margin: 4px 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: #123c69;
+    color: white;
+    cursor: pointer;
+}
+
+.workflow-result {
+    font-size: 13px;
+    margin: 4px 0 10px;
+    color: #1e293b;
+}
 </style>
 </head>
 
@@ -354,10 +395,58 @@ button:disabled {
     </div>
 
     <div class="chat-input">
-        <input type="text" id="messageInput"
-               placeholder="Type your message...">
-        <button id="sendButton" onclick="sendMessage()">Send</button>
-    </div>
+    <input
+        type="text"
+        id="messageInput"
+        placeholder="Type your message..."
+        onkeydown="if(event.key === 'Enter') sendMessage()"
+    >
+    <button id="sendButton" onclick="sendMessage()">Send</button>
+</div>
+
+    <details class="workflow-panel">
+    <summary>Delivery Recovery Validations</summary>
+
+    <h4>Address Details</h4>
+    <input id="houseNumber" placeholder="House number">
+    <input id="landmark" placeholder="Landmark">
+    <input id="pincode" placeholder="6-digit pincode">
+    <button onclick="validateAddress()">Validate Address</button>
+    <p id="addressResult" class="workflow-result"></p>
+
+    <hr>
+
+    <h4>Reschedule Delivery</h4>
+    <input type="date" id="deliveryDate">
+    <select id="timeSlot">
+        <option value="MORNING">Morning</option>
+        <option value="AFTERNOON">Afternoon</option>
+        <option value="EVENING">Evening</option>
+    </select>
+    <button onclick="validateReschedule()">Validate Reschedule</button>
+    <p id="rescheduleResult" class="workflow-result"></p>
+
+    <hr>
+
+    <h4>COD to Prepaid</h4>
+    <input type="number" id="codAmount" placeholder="COD amount">
+    <button onclick="validatePrepaid()">Validate Prepaid</button>
+    <p id="prepaidResult" class="workflow-result"></p>
+
+    <hr>
+
+    <h4>RTO Confirmation</h4>
+    <label>
+        <input type="checkbox" id="rtoConfirmed" style="width:auto">
+        Customer confirmed they did not place this order
+    </label>
+    <button onclick="confirmRto()">Validate RTO Confirmation</button>
+    <p id="rtoResult" class="workflow-result"></p>
+
+    <p class="workflow-result">
+        Note: These are validation checks only. TMS shipment updates are not performed.
+    </p>
+</details>
 
 </div>
 
@@ -533,6 +622,49 @@ const translations = {
     }
 };
 
+const workflowTranslations = {
+    en: {
+        house: "Please enter your house number.",
+        landmark: "Please enter your nearby landmark.",
+        pincode: "Please enter your 6-digit pincode.",
+        date: "Please enter your preferred delivery date in YYYY-MM-DD format.",
+        slot: "Choose a slot: MORNING, AFTERNOON or EVENING.",
+        amount: "Please enter the COD amount to validate the prepaid request.",
+        rto: "Did you confirm that you did not place this order? Reply YES or NO.",
+        yesNo: "Please reply YES or NO."
+    },
+    hi: {
+        house: "कृपया अपना मकान नंबर दर्ज करें।",
+        landmark: "कृपया पास का लैंडमार्क दर्ज करें।",
+        pincode: "कृपया 6 अंकों का पिनकोड दर्ज करें।",
+        date: "कृपया डिलीवरी की तारीख YYYY-MM-DD प्रारूप में दर्ज करें।",
+        slot: "समय चुनें: MORNING, AFTERNOON या EVENING।",
+        amount: "कृपया COD राशि दर्ज करें।",
+        rto: "क्या आपने पुष्टि की है कि आपने यह ऑर्डर नहीं किया? YES या NO में जवाब दें।",
+        yesNo: "कृपया YES या NO में जवाब दें।"
+    },
+    hinglish: {
+        house: "Please apna house number enter kijiye.",
+        landmark: "Please nearby landmark enter kijiye.",
+        pincode: "Please 6-digit pincode enter kijiye.",
+        date: "Please delivery date YYYY-MM-DD format-la enter kijiye.",
+        slot: "Slot choose kijiye: MORNING, AFTERNOON ya EVENING.",
+        amount: "Please COD amount enter kijiye.",
+        rto: "Kya aapne confirm kiya ki ye order aapne place nahi kiya? YES ya NO reply kijiye.",
+        yesNo: "Please YES ya NO reply kijiye."
+    },
+    ta: {
+        house: "தயவுசெய்து உங்கள் வீட்டு எண்ணை உள்ளிடவும்.",
+        landmark: "அருகிலுள்ள அடையாள இடத்தை உள்ளிடவும்.",
+        pincode: "6 இலக்க அஞ்சல் குறியீட்டை உள்ளிடவும்.",
+        date: "டெலிவரி தேதியை YYYY-MM-DD வடிவத்தில் உள்ளிடவும்.",
+        slot: "நேரத்தைத் தேர்வு செய்யவும்: MORNING, AFTERNOON அல்லது EVENING.",
+        amount: "COD தொகையை உள்ளிடவும்.",
+        rto: "இந்த ஆர்டரை நீங்கள் செய்யவில்லை என்பதை உறுதிப்படுத்துகிறீர்களா? YES அல்லது NO என பதிலளிக்கவும்.",
+        yesNo: "YES அல்லது NO என பதிலளிக்கவும்."
+    }
+};
+
 const languageSelect = document.getElementById("languageSelect");
 const welcomeMessage = document.getElementById("welcomeMessage");
 const reasonOptions = document.getElementById("reasonOptions");
@@ -550,6 +682,8 @@ const reasonKeys = [
 let currentLanguage = "en";
 let activeNdrId = null;
 let optedOut = false;
+let workflowStep = null;
+let workflowData = {};
 
 function updateLanguage(language) {
     currentLanguage = language;
@@ -647,20 +781,133 @@ async function saveMessageToBackend(text) {
 
     const result = await response.text();
 
+    if (result.includes("We understand you are upset")) {
+    addCustomerMessage(text);
+    addBotMessage(
+        "We understand you are upset. We will end this conversation now. Our support team can assist you if needed."
+    );
+    optedOut = true;
+    return false;
+}
+
     if (!response.ok) {
         throw new Error(result || "Message could not be saved.");
     }
 
-    if (
-        result.toLowerCase().includes("blocked") ||
-        result.toLowerCase().includes("opted out")
-    ) {
-        optedOut = true;
-        addBotMessage(result);
-        return false;
-    }
+    if (result.toLowerCase().includes("blocked")) {
+    optedOut = true;
+    addBotMessage(result);
+    return false;
+}
+
+if (result.toLowerCase().includes("opted out successfully")) {
+    optedOut = true;
+    addCustomerMessage(text);
+    addBotMessage(
+        "You have been opted out. We will not send you further messages."
+    );
+    messageInput.value = "";
+    return false;
+}
 
     return true;
+}
+
+async function processWorkflowMessage(text) {
+    const value = text.trim();
+
+    if (workflowStep === "address_house") {
+        workflowData.houseNumber = value;
+        workflowStep = "address_landmark";
+        addBotMessage(workflowTranslations[currentLanguage].landmark);
+        return;
+    }
+
+    if (workflowStep === "address_landmark") {
+        workflowData.landmark = value;
+        workflowStep = "address_pincode";
+        addBotMessage(workflowTranslations[currentLanguage].pincode);
+        return;
+    }
+
+    if (workflowStep === "address_pincode") {
+        const response = await fetch("/api/workflow/address/validate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                houseNumber: workflowData.houseNumber,
+                landmark: workflowData.landmark,
+                pincode: value
+            })
+        });
+
+        const result = await response.json();
+        addBotMessage(result.message);
+        workflowStep = null;
+        workflowData = {};
+        return;
+    }
+
+    if (workflowStep === "reschedule_date") {
+        workflowData.deliveryDate = value;
+        workflowStep = "reschedule_slot";
+        addBotMessage(workflowTranslations[currentLanguage].slot);
+        return;
+    }
+
+    if (workflowStep === "reschedule_slot") {
+        const response = await fetch("/api/workflow/reschedule/validate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                deliveryDate: workflowData.deliveryDate,
+                timeSlot: value.toUpperCase()
+            })
+        });
+
+        const result = await response.json();
+        addBotMessage(result.message);
+        workflowStep = null;
+        workflowData = {};
+        return;
+    }
+
+    if (workflowStep === "prepaid_amount") {
+        const response = await fetch("/api/workflow/payment/prepaid/validate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                paymentMode: "COD",
+                codAmount: Number(value)
+            })
+        });
+
+        const result = await response.json();
+        addBotMessage(result.message);
+        workflowStep = null;
+        return;
+    }
+
+    if (workflowStep === "rto_confirmation") {
+        const answer = value.toLowerCase();
+
+        if (!["yes", "no"].includes(answer)) {
+            addBotMessage(workflowTranslations[currentLanguage].yesNo);
+            return;
+        }
+
+        const response = await fetch("/api/workflow/rto/confirm", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                customerConfirmed: answer === "yes"
+            })
+        });
+
+        const result = await response.json();
+        addBotMessage(result.message);
+        workflowStep = null;
+    }
 }
 
 async function sendMessage() {
@@ -677,7 +924,6 @@ async function sendMessage() {
 
     try {
         const saved = await saveMessageToBackend(text);
-
         if (!saved) return;
 
         addCustomerMessage(text);
@@ -685,9 +931,15 @@ async function sendMessage() {
 
         if (text.toUpperCase() === "STOP") {
             optedOut = true;
+            workflowStep = null;
             addBotMessage(
                 "You have been opted out. We will not send you further messages."
             );
+            return;
+        }
+
+        if (workflowStep) {
+            await processWorkflowMessage(text);
             return;
         }
 
@@ -709,7 +961,6 @@ async function selectReason(reason) {
     }
 
     const index = reasonKeys.indexOf(reason);
-
     if (index === -1) return;
 
     const content = translations[currentLanguage];
@@ -717,26 +968,31 @@ async function selectReason(reason) {
 
     try {
         const saved = await saveMessageToBackend(customerText);
-
         if (!saved) return;
 
         addCustomerMessage(customerText);
-        addBotMessage(content.replies[index]);
-
         reasonOptions.style.display = "none";
+
+        if (reason === "ADDRESS_ISSUE") {
+            workflowStep = "address_house";
+            addBotMessage(workflowTranslations[currentLanguage].house);
+        } else if (reason === "FUTURE_DELIVERY_REQUESTED") {
+            workflowStep = "reschedule_date";
+            addBotMessage(workflowTranslations[currentLanguage].date);
+        } else if (reason === "COD_NOT_READY") {
+            workflowStep = "prepaid_amount";
+            addBotMessage(workflowTranslations[currentLanguage].amount);
+        } else if (reason === "CUSTOMER_REFUSED") {
+            workflowStep = "rto_confirmation";
+            addBotMessage(workflowTranslations[currentLanguage].rto);
+        } else {
+            addBotMessage(content.replies[index]);
+        }
 
     } catch (error) {
         alert(error.message);
     }
 }
-
-messageInput.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
-        event.preventDefault();
-        sendMessage();
-    }
-});
-
 /* ADMIN DASHBOARD FUNCTIONS */
 
 let dashboardNdrEvents = [];
@@ -971,6 +1227,52 @@ async function takeOverConversation(ndrId) {
     } catch (error) {
         alert(error.message);
     }
+}
+
+async function callWorkflowApi(url, body, resultId) {
+    const output = document.getElementById(resultId);
+    output.textContent = "Checking...";
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+
+        const result = await response.json();
+        output.textContent = result.message || "Validation completed.";
+    } catch (error) {
+        output.textContent = "Unable to connect to the server.";
+    }
+}
+
+function validateAddress() {
+    callWorkflowApi("/api/workflow/address/validate", {
+        houseNumber: document.getElementById("houseNumber").value,
+        landmark: document.getElementById("landmark").value,
+        pincode: document.getElementById("pincode").value
+    }, "addressResult");
+}
+
+function validateReschedule() {
+    callWorkflowApi("/api/workflow/reschedule/validate", {
+        deliveryDate: document.getElementById("deliveryDate").value,
+        timeSlot: document.getElementById("timeSlot").value
+    }, "rescheduleResult");
+}
+
+function validatePrepaid() {
+    callWorkflowApi("/api/workflow/payment/prepaid/validate", {
+        paymentMode: "COD",
+        codAmount: Number(document.getElementById("codAmount").value)
+    }, "prepaidResult");
+}
+
+function confirmRto() {
+    callWorkflowApi("/api/workflow/rto/confirm", {
+        customerConfirmed: document.getElementById("rtoConfirmed").checked
+    }, "rtoResult");
 }
 
 </script>

@@ -36,18 +36,14 @@ public class NdrConversationController {
             return "Message is too long.";
         }
 
-        boolean saved = conversationService.saveCustomerMessage(
-                ndrId, request.message());
+        String result = conversationService.saveCustomerMessage(
+        ndrId, request.message());
 
-        if (!saved) {
-            return "Reply blocked: Customer has opted out.";
-        }
+if ("ABUSIVE_CLOSED".equals(result)) {
+    return "We understand you are upset. We will end this conversation now. Our support team can assist you if needed.";
+}
 
-        if ("STOP".equalsIgnoreCase(request.message().trim())) {
-            return "Customer opted out successfully.";
-        }
-
-        return "Customer message saved successfully.";
+return result;
     }
 
     @GetMapping("/{ndrId}/messages")
