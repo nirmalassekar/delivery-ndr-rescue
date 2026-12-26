@@ -115,8 +115,8 @@ To improve delivery recovery, reduce avoidable RTO, and provide a better custome
 
 ## Evaluation
 
-With the app running: `python3 run_eval.py 20`
+With the app running: `python3 run_eval.py 300`
 
-Latest run: 18/18 passed (first 20 samples, 2 no-reply cases skipped).
+Latest run on all 300 samples: 263/279 passed (94.3%), 21 skipped.
 It checks the action only, not the date, slot or address details.
-The full set of 300 has not been run.
+Known gaps include some Tamil and Hindi address replies, Tamil prepaid requests and a Hinglish opt-out.
