@@ -294,6 +294,17 @@ public JsonNode optOut(
         return optOut(awb, idempotencyKey, apiKey);
     }
 
+    // At most one TMS call every 2.1 seconds, which stays under 30 per minute.
+    private long nextCallAt;
+
+    private synchronized void throttle() throws InterruptedException {
+        long wait = nextCallAt - System.currentTimeMillis();
+        if (wait > 0) {
+            Thread.sleep(wait);
+        }
+        nextCallAt = System.currentTimeMillis() + RATE_LIMIT_DELAY_MS;
+    }
+
     // Existing environment-key requests use this method.
     private JsonNode sendRequest(
             String path,
@@ -348,6 +359,7 @@ public JsonNode optOut(
             HttpResponse<String> response;
 
             try {
+                throttle();
                 response = httpClient.send(
                     builder.build(),
                     HttpResponse.BodyHandlers.ofString()
@@ -379,7 +391,7 @@ public JsonNode optOut(
                 if (attempt == MAX_RETRIES) {
     throw new IOException(
         "TMS request failed after retries. HTTP: "
-        + status + " | Response: " + response.body()
+        + status
     );
 }
 

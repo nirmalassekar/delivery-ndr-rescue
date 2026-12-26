@@ -16,10 +16,14 @@ public class NdrScheduler {
     private final NdrConversationRepository repository;
     private final NdrConversationService service;
 
+    private final EvaluationService evaluationService;
+
     public NdrScheduler(
+            EvaluationService evaluationService,
             NdrConversationRepository repository,
             NdrConversationService service) {
         this.repository = repository;
+        this.evaluationService = evaluationService;
         this.service = service;
     }
 
@@ -36,8 +40,13 @@ public class NdrScheduler {
 
             service.markReminderSent(conversation.getNdrId());
 
+            service.saveBotMessage(conversation.getNdrId(),
+                    evaluationService.reminderText(conversation.getLanguage()));
+            service.addTimeline(conversation.getNdrId(),
+                    "REMINDER_SENT", "No reply for 15 minutes");
+
             System.out.println(
-                    "REMINDER SIMULATED for NDR: "
+                    "REMINDER saved for NDR: "
                     + conversation.getNdrId());
         }
 
@@ -48,6 +57,8 @@ public class NdrScheduler {
         for (NdrConversation conversation : escalationDue) {
 
             service.escalateConversation(conversation.getNdrId());
+            service.addTimeline(conversation.getNdrId(),
+                    "ESCALATED", "Handed to ops: no reply");
 
             System.out.println(
                     "OPERATIONS ESCALATION triggered for NDR: "

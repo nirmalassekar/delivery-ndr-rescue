@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.nirmala.deliveryndrrescue.NdrChatMessage;
 import com.nirmala.deliveryndrrescue.NdrConversation;
+import com.nirmala.deliveryndrrescue.TimelineEvent;
+import com.nirmala.deliveryndrrescue.repository.TimelineEventRepository;
 import com.nirmala.deliveryndrrescue.repository.NdrChatMessageRepository;
 import com.nirmala.deliveryndrrescue.repository.NdrConversationRepository;
 
@@ -18,10 +20,14 @@ public class NdrConversationService {
     private final NdrConversationRepository repository;
     private final NdrChatMessageRepository messageRepository;
 
+    private final TimelineEventRepository timelineRepository;
+
     public NdrConversationService(
+            TimelineEventRepository timelineRepository,
             NdrConversationRepository repository,
             NdrChatMessageRepository messageRepository) {
         this.repository = repository;
+        this.timelineRepository = timelineRepository;
         this.messageRepository = messageRepository;
     }
 
@@ -105,6 +111,13 @@ public class NdrConversationService {
 
         if (!"ACTIVE".equals(conversation.getStatus())
                 && !"CUSTOMER_REPLIED".equals(conversation.getStatus())) {
+            if ("HUMAN_TAKEOVER".equals(conversation.getStatus())) {
+                NdrChatMessage held = new NdrChatMessage();
+                held.setNdrId(ndrId);
+                held.setMessage(message);
+                held.setSender("CUSTOMER");
+                messageRepository.save(held);
+            }
             return "Reply blocked: Conversation is not active.";
         }
 
@@ -157,6 +170,36 @@ public class NdrConversationService {
         }
 
         return false;
+    }
+
+    @Transactional
+    public void saveBotMessage(String ndrId, String text) {
+        NdrChatMessage botMessage = new NdrChatMessage();
+        botMessage.setNdrId(ndrId);
+        botMessage.setSender("BOT");
+        botMessage.setMessage(text);
+        messageRepository.save(botMessage);
+    }
+
+    public void addTimeline(String ndrId, String type, String detail) {
+        timelineRepository.save(new TimelineEvent(ndrId, type, detail));
+    }
+
+    @Transactional
+    public boolean saveAgentMessage(String ndrId, String text) {
+        NdrConversation conversation = repository.findByNdrId(ndrId).orElse(null);
+
+        if (conversation == null || conversation.isOptedOut()
+                || !"HUMAN_TAKEOVER".equals(conversation.getStatus())) {
+            return false;
+        }
+
+        NdrChatMessage agentMessage = new NdrChatMessage();
+        agentMessage.setNdrId(ndrId);
+        agentMessage.setSender("AGENT");
+        agentMessage.setMessage(text);
+        messageRepository.save(agentMessage);
+        return true;
     }
 
     public List<NdrChatMessage> getMessages(String ndrId) {

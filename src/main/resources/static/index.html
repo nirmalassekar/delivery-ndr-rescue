@@ -1041,8 +1041,11 @@ async function loadDashboard() {
     ["Active Conversations", metrics.activeConversations],
     ["Escalated Conversations", metrics.escalatedConversations],
     ["Opted Out Conversations", metrics.optedOutConversations],
-    ["Rescued Shipments", "Not available"],
-    ["Cost per Rescued Shipment", "Not configured"]
+    ["Contacted", metrics.contacted],
+    ["Resolved", metrics.resolved],
+    ["Rescued %", metrics.rescuedPercent + "%"],
+    ["Avg Minutes to Resolve", metrics.avgMinutesToResolve],
+    ["Cost per Rescued Shipment", metrics.costPerRescuedInr != null ? "INR " + metrics.costPerRescuedInr : "Not configured"]
 ];
 
         const cardsContainer = document.getElementById("dashboardCards");
@@ -1138,6 +1141,18 @@ function renderDashboardTables() {
         historyButton.onclick = () => viewConversationHistory(conversation.ndrId);
         actionCell.appendChild(historyButton);
 
+        const timelineButton = document.createElement("button");
+        timelineButton.textContent = "Timeline";
+        timelineButton.onclick = () => viewTimeline(conversation.ndrId);
+        actionCell.appendChild(timelineButton);
+
+        if (conversation.status === "HUMAN_TAKEOVER" && !conversation.optedOut) {
+            const replyButton = document.createElement("button");
+            replyButton.textContent = "Reply";
+            replyButton.onclick = () => sendAgentReply(conversation.ndrId);
+            actionCell.appendChild(replyButton);
+        }
+
         if (!conversation.optedOut &&
             conversation.status !== "HUMAN_TAKEOVER") {
 
@@ -1202,6 +1217,44 @@ async function viewConversationHistory(ndrId) {
     } catch (error) {
         message.textContent = error.message;
     }
+}
+
+async function viewTimeline(ndrId) {
+    const container = document.getElementById("historyMessages");
+    const response = await fetch(
+        `/api/dashboard/timeline/${encodeURIComponent(ndrId)}`
+    );
+    const items = await response.json();
+
+    document.getElementById("historyMessage").textContent = "Timeline: " + ndrId;
+    container.replaceChildren();
+
+    items.forEach(item => {
+        const entry = document.createElement("div");
+        entry.className = "history-message";
+        entry.textContent = new Date(item.at).toLocaleString()
+            + " | " + item.type + " | " + item.detail;
+        container.appendChild(entry);
+    });
+}
+
+async function sendAgentReply(ndrId) {
+    const text = prompt("Reply to customer:");
+    if (!text) {
+        return;
+    }
+
+    const response = await fetch(
+        `/api/dashboard/${encodeURIComponent(ndrId)}/reply`,
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text })
+        }
+    );
+    const result = await response.json();
+    alert(result.message);
+    await viewConversationHistory(ndrId);
 }
 
 async function takeOverConversation(ndrId) {

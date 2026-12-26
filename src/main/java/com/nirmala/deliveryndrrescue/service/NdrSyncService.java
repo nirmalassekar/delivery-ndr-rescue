@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.nirmala.deliveryndrrescue.NdrEvent;
@@ -20,13 +21,26 @@ public class NdrSyncService {
     private final TmsNdrClient tmsNdrClient;
     private final NdrEventRepository ndrEventRepository;
 
+    private final EvaluationService evaluationService;
+
     public NdrSyncService(TmsNdrClient tmsNdrClient,
-                          NdrEventRepository ndrEventRepository) {
+                          NdrEventRepository ndrEventRepository,
+                          EvaluationService evaluationService) {
+        this.evaluationService = evaluationService;
         this.tmsNdrClient = tmsNdrClient;
         this.ndrEventRepository = ndrEventRepository;
     }
 
-    public int syncOpenNdr() throws Exception {
+    @Scheduled(initialDelay = 60000, fixedDelay = 600000)
+    public void autoSync() {
+        try {
+            syncOpenNdr();
+        } catch (Exception e) {
+            System.out.println("NDR auto sync failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    public synchronized int syncOpenNdr() throws Exception {
 
         ArrayNode records = tmsNdrClient.fetchAllOpenNdr();
 
@@ -71,6 +85,7 @@ public class NdrSyncService {
         }
 
         ndrEventRepository.saveAll(newEvents);
+        newEvents.forEach(evaluationService::contact);
 
         return newEvents.size();
     }
