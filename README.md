@@ -1,6 +1,6 @@
 ##Delivery NDR Rescue
 
-An AI-powered delivery recovery system designed to help logistics teams reduce Return to Origin (RTO) by engaging customers after a failed delivery attempt.
+An automated delivery recovery system designed to help logistics teams reduce Return to Origin (RTO) by engaging customers after a failed delivery attempt.
 
 About the Project
 
@@ -120,3 +120,5 @@ With the app running: `python3 run_eval.py 300`
 Latest run on all 300 samples: 263/279 passed (94.3%), 21 skipped.
 It checks the action only, not the date, slot or address details.
 Known gaps include some Tamil and Hindi address replies, Tamil prepaid requests and a Hinglish opt-out.
+
+COST_PER_CONTACT_INR is an assumed value.
