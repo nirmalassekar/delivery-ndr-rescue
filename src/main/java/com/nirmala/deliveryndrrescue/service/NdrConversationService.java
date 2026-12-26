@@ -52,7 +52,6 @@ public class NdrConversationService {
         if (!conversation.isOptedOut()
                 && !conversation.isReminderSent()
                 && "ACTIVE".equals(conversation.getStatus())) {
-
             conversation.setReminderSent(true);
             conversation.setReminderSentAt(LocalDateTime.now());
         }
@@ -74,6 +73,16 @@ public class NdrConversationService {
 
     @Transactional
     public String saveCustomerMessage(String ndrId, String message) {
+        return saveCustomerMessage(
+                ndrId,
+                message,
+                "Thank you for your response. We will coordinate your delivery."
+        );
+    }
+
+    @Transactional
+    public String saveCustomerMessage(
+            String ndrId, String message, String botReply) {
 
         NdrConversation conversation = repository.findByNdrId(ndrId)
                 .orElseThrow(() -> new RuntimeException("Conversation not found"));
@@ -82,9 +91,7 @@ public class NdrConversationService {
             return "Reply blocked: Customer has opted out.";
         }
 
-        // STOP must be checked before ACTIVE status.
         if ("STOP".equalsIgnoreCase(message.trim())) {
-
             NdrChatMessage chatMessage = new NdrChatMessage();
             chatMessage.setNdrId(ndrId);
             chatMessage.setMessage(message);
@@ -93,14 +100,13 @@ public class NdrConversationService {
 
             conversation.setOptedOut(true);
             conversation.setStatus("OPTED_OUT");
-
-            return "Customer opted out successfully.";
+            return "OPTED_OUT";
         }
 
         if (!"ACTIVE".equals(conversation.getStatus())
-        && !"CUSTOMER_REPLIED".equals(conversation.getStatus())) {
-    return "Reply blocked: Conversation is not active.";
-}
+                && !"CUSTOMER_REPLIED".equals(conversation.getStatus())) {
+            return "Reply blocked: Conversation is not active.";
+        }
 
         NdrChatMessage chatMessage = new NdrChatMessage();
         chatMessage.setNdrId(ndrId);
@@ -109,7 +115,6 @@ public class NdrConversationService {
         messageRepository.save(chatMessage);
 
         if (isAbusiveMessage(message)) {
-
             conversation.setStatus("CLOSED_ABUSIVE");
 
             NdrChatMessage botMessage = new NdrChatMessage();
@@ -126,13 +131,13 @@ public class NdrConversationService {
 
         conversation.setStatus("CUSTOMER_REPLIED");
 
-        NdrChatMessage botMessage = new NdrChatMessage();
-        botMessage.setNdrId(ndrId);
-        botMessage.setSender("BOT");
-        botMessage.setMessage(
-                "Thank you for your response. We will coordinate your delivery."
-        );
-        messageRepository.save(botMessage);
+        if (botReply != null && !botReply.isBlank()) {
+            NdrChatMessage botMessage = new NdrChatMessage();
+            botMessage.setNdrId(ndrId);
+            botMessage.setSender("BOT");
+            botMessage.setMessage(botReply);
+            messageRepository.save(botMessage);
+        }
 
         return "Customer message saved successfully.";
     }
@@ -166,7 +171,6 @@ public class NdrConversationService {
         if (!conversation.isOptedOut()
                 && conversation.isReminderSent()
                 && "ACTIVE".equals(conversation.getStatus())) {
-
             conversation.setEscalationRequired(true);
             conversation.setStatus("ESCALATED");
             conversation.setEscalationAt(LocalDateTime.now());
